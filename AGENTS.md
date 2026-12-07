@@ -2,6 +2,9 @@
 
 - oath is authentication. It knows `sigil` (JWT), `aegis` (Principal) and
   `std`; it never knows HTTP, cookies, sessions or SQL.
+- `oath/oauth` is the HTTP-free OAuth2 protocol core: PKCE, state, device
+  flow, linking and account resolution. The transport/routes live in
+  `breeze/oauth`; never import `std/httpclient` here. `ci/check.sh` rejects it.
 - `oath` must not import `helm`, `anchor`, `stratus`, `vessel`, `siphon` or
   `breeze`. The HTTP/session adapter lives in `breeze/auth`; the SQL adapter
   lives in `breeze/auth_store`. `ci/check.sh` enforces the boundary.
@@ -41,5 +44,11 @@
   password, hash or key in `detail`.
 - Defaults live in code: 900 s access TTL, 600k PBKDF2. Callers may pass a
   lower iteration count in tests only.
+- OAuth state and device hashes are SHA-256; the raw state only lives in the
+  browser cookie and the raw device code is the client handle. The provider
+  device code is encrypted by the `SecretBox` port (breeze adapter).
+- Never auto-link an OAuth identity by email. A local email match returns
+  `rkLinkRequired`; linking is explicit from an authenticated session.
+- Docs: `docs/oauth.md` (core protocol) and `docs/roadmap.md`.
 - Run `NIMONY=... ./ci/check.sh` after any change. `docs/roadmap.md` records
   what is deliberately not implemented yet.

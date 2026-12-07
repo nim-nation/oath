@@ -53,6 +53,20 @@ Not in this phase: MFA/TOTP, passkeys, email verification, password reset,
 account lockout counters, login rate limiting and service-to-service
 credentials. Each is additive; none changes the store contracts' identity
 model.
+
+## OAuth2 client (implemented, cross-package)
+
+`oath/oauth` is the HTTP-free core for Authorization Code + PKCE, Device
+Authorization Grant, state, linking and account resolution. It does not know
+sessions or app tokens: that is the consumer's job. `breeze/oauth` carries
+the transport/routes and exposes an `OAuthConsumer` hook; an app (Nimkeep or
+any other) supplies session, token and UI.
+
+Status: protocol core and tests are in `oath`; transport, routes, SQLite
+stores and the opt-in `oath_consumer` are in `breeze`. Core reference:
+[oauth.md](oauth.md). This is not OIDC: `sigil` validates OIDC ID tokens
+later.
+
 ## Implementation phases
 
 These are the phases after the MVP. They are additive: the identity model

@@ -74,6 +74,40 @@ The access token carries `sub` (public id), `scope`, `authv` and a signed
 `roles` snapshot. It is a short-lived cache, not the source of truth: the
 `authv` field is the seam for immediate revocation later.
 
+## OAuth2 client
+
+`oath/oauth` is the HTTP-free protocol core: Authorization Code + PKCE,
+Device Authorization Grant, one-time state, explicit linking and account
+resolution. It never creates sessions or app tokens.
+
+```nim
+import oath/oauth
+
+case beginLogin("github", "/settings", states, now, 600)
+of Ok(s):
+  # redirect to the provider with s.state and s.codeChallenge
+  discard
+of Err(e): discard
+
+case consumeState(states, state, "github", now)
+of Ok(st):
+  case finishLogin(st, code, transport)
+  of Ok(profile): discard
+  of Err(e): discard
+of Err(e): discard
+```
+
+- `resolveAccount` creates a passwordless account or returns `rkLinkRequired`;
+it never auto-links by email.
+- `linkIdentity` / `unlinkIdentity` enforce provider uniqueness and the last
+credential rule.
+- `beginDevice` / `pollDevice` implement the device state machine.
+- `safeLocalPath` validates the post-login redirect.
+
+The transport, routes, SQLite stores and the `OAuthConsumer` seam live in
+`breeze/oauth`, `breeze/oauth_routes` and `breeze/oauth_store`. Full core
+reference: [docs/oauth.md](docs/oauth.md).
+
 ## What lives elsewhere
 
 | Concern | Package |
@@ -82,6 +116,7 @@ The access token carries `sub` (public id), `scope`, `authv` and a signed
 | Users/roles/refresh schema and SQLite stores | `breeze/auth_store` |
 | Roles, permissions, decisions | `aegis` |
 | JWT format and verification | `sigil` |
+| OAuth2 transport, routes and SQLite stores | `breeze/oauth`, `breeze/oauth_routes`, `breeze/oauth_store` |
 | Server-side sessions and cookies | `helm`, `anchor` |
 
 ## Account versioning

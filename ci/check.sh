@@ -27,9 +27,9 @@ if ! "$nimony" c -p:"$root/src" -p:"$root/../aegis/src" \
   exit 1
 fi
 
-if grep -Eq 'stratus|vessel|siphon|breeze|anchor|helm' "$tmp/dep.nif"; then
+if grep -Eq 'stratus|vessel|siphon|breeze|anchor|helm|httpclient|httpserver' "$tmp/dep.nif"; then
   echo "oath-layering: FAIL (reaches another layer)"
-  grep -E 'stratus|vessel|siphon|breeze|anchor|helm' "$tmp/dep.nif" | head -20
+  grep -E 'stratus|vessel|siphon|breeze|anchor|helm|httpclient|httpserver' "$tmp/dep.nif" | head -20
   exit 1
 fi
 
