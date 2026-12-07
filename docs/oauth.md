@@ -40,7 +40,9 @@ of Err(e):
 ```
 
 - `beginLogin` stores `sha256(state)`, the PKCE verifier and an expiry. The raw
-  state only leaves in the cookie.
+  state only leaves in the cookie; an external `redirectAfter` is rejected.
+- `isLocalPath`/`safeLocalPath` reject absolute URLs, `//`, backslash,
+  control characters and `..`; a `/` allowlist entry means every local path.
 - `consumeState` is a single-use CAS in the store. A second use is
   `oeStateReused`; an expired row is `oeStateExpired`.
 - `finishLogin` exchanges the code and fetches the profile. The provider access
@@ -96,7 +98,7 @@ take over an account. The app must authenticate the local user and call
 
 `tests/test_oauth.nim` covers PKCE (RFC 7636 vector), state reuse/expiry,
 account creation, link-required, foreign identity, last credential, device
-pending/slow_down/denied/authorized and redirect safety. It runs **57 checks**
+pending/slow_down/denied/authorized and redirect safety. It runs **61 checks**
 with a fake transport and fake stores.
 
 ## Pending

@@ -233,6 +233,36 @@ proc stateHash*(state: string): string =
   ## What the state store persists. The raw state only lives in the cookie.
   result = hashToken(state)
 
+proc isLocalPath*(path: string): bool =
+  ## Absolute local path only. Decode once, then reject protocol-relative,
+  ## backslash, control-character and dot-dot tricks.
+  if path.len == 0 or path[0] != '/':
+    return false
+  if path.startsWith("//") or path.startsWith("/\\"):
+    return false
+  var decoded = path
+  try:
+    decoded = decodeUrl(path)
+  except:
+    return false
+  if decoded.startsWith("//") or decoded.startsWith("/\\"):
+    return false
+  var i = 0
+  while i < decoded.len:
+    if ord(decoded[i]) < 0x20 or decoded[i] == '\\':
+      return false
+    inc i
+  var start = 0
+  i = 0
+  while i <= decoded.len:
+    if i == decoded.len or decoded[i] == '/':
+      let segment = decoded[start ..< i]
+      if segment == "..":
+        return false
+      start = i + 1
+    inc i
+  result = true
+
 proc beginLogin*(provider, redirectAfter: string; states: OAuthStateStore;
                  now, ttlSeconds: int64; mode = "login";
                  userPublicId = ""): Result[LoginStart, OAuthError] =
@@ -246,6 +276,9 @@ proc beginLogin*(provider, redirectAfter: string; states: OAuthStateStore;
   if mode == "link" and userPublicId.len == 0:
     return err[LoginStart, OAuthError](
       oauthError(oeStateInvalid, "link needs a user"))
+  if redirectAfter.len > 0 and not isLocalPath(redirectAfter):
+    return err[LoginStart, OAuthError](
+      oauthError(oeStateInvalid, "redirect must be local"))
   var state = ""
   case randomToken(32)
   of Ok(v): state = v
@@ -568,39 +601,25 @@ proc pollDevice*(deviceCode: string; flows: DeviceFlowStore;
     result = err[DeviceResolution, OAuthError](e)
 
 proc safeLocalPath*(path: string; allowlist: seq[string] = @[]): bool =
-  ## Only a local absolute path. Decode once, then reject protocol-relative,
-  ## backslash and control-character tricks.
-  if path.len == 0 or path[0] != '/':
+  ## A local path plus the optional prefix allowlist. The `/` prefix means
+  ## every local path; a specific prefix also matches its children.
+  if not isLocalPath(path):
     return false
-  if path.startsWith("//") or path.startsWith("/\\"):
-    return false
+  if allowlist.len == 0:
+    return true
   var decoded = path
   try:
     decoded = decodeUrl(path)
   except:
     return false
-  if decoded.startsWith("//") or decoded.startsWith("/\\"):
-    return false
   var i = 0
-  while i < decoded.len:
-    if ord(decoded[i]) < 0x20 or decoded[i] == '\\':
-      return false
-    inc i
-  var start = 0
-  i = 0
-  while i <= decoded.len:
-    if i == decoded.len or decoded[i] == '/':
-      let segment = decoded[start ..< i]
-      if segment == "..":
-        return false
-      start = i + 1
-    inc i
-  if allowlist.len == 0:
-    return true
-  i = 0
   while i < allowlist.len:
-    let prefix = allowlist[i]
+    var prefix = allowlist[i]
+    if prefix.len > 1 and prefix.endsWith("/"):
+      prefix.setLen(prefix.len - 1)
     if prefix.len > 0:
+      if prefix == "/":
+        return true
       if decoded == prefix:
         return true
       if decoded.startsWith(prefix) and decoded.len > prefix.len and

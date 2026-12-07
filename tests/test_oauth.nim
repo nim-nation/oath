@@ -470,6 +470,11 @@ of Err(e): check(e.kind == oeIdentityConflict, "foreign link rejected")
 case beginLogin("github", "/", ss, 1200, 600, mode = "link")
 of Ok(_): check(false, "link mode without user accepted")
 of Err(e): check(e.kind == oeStateInvalid, "link mode without user rejected")
+# The core rejects an external redirect even if a caller forgets the route
+# check.
+case beginLogin("github", "//evil.com", ss, 1300, 600)
+of Ok(_): check(false, "external redirect accepted")
+of Err(e): check(e.kind == oeStateInvalid, "external redirect rejected")
 
 # Device flow.
 let flows = FakeDevices(rows: @[])
@@ -531,6 +536,9 @@ of Err(e): raiseAssert("poll denied: " & $e.kind)
 # Redirect safety.
 check(safeLocalPath("/settings"), "local path")
 check(safeLocalPath("/settings/users", @["/settings"]), "allowlist prefix")
+check(safeLocalPath("/anything", @["/"]), "root allowlist")
+check(safeLocalPath("/settings/users", @["/settings/"]), "trailing slash prefix")
+check(not safeLocalPath("//evil.com", @["/"]), "root allowlist still local")
 check(not safeLocalPath("//evil.com"), "protocol relative")
 check(not safeLocalPath("/\\evil.com"), "backslash")
 check(not safeLocalPath("https://evil.com"), "absolute")
