@@ -1,6 +1,9 @@
 name: ci
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -9,10 +12,45 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Nimony ref: master tracks upstream HEAD; NIMONY_REF (repository or org
+# variable), when set, pins a SHA everywhere as an emergency brake.
+env:
+  NIMONY_REF: ${{ vars.NIMONY_REF || 'master' }}
+
 jobs:
-  ci:
-    uses: nim-nation/actions/.github/workflows/nimony-ci.yml@v1
-    with:
-      package: oath
-      # Track nimony master HEAD; NIMONY_REF (when set) is the emergency pin.
-      ref: ${{ vars.NIMONY_REF || 'master' }}
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nim-nation/actions/fetch-deps@v1
+      - name: Check
+        run: sh ci/check.sh
+
+  test:
+    name: test
+    needs: [check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nim-nation/actions/fetch-deps@v1
+      - name: Test
+        run: sh run-tests.sh
+
+  clean-clone:
+    name: clean clone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: nim-nation/actions/setup-nimony@v1
+      - name: Clone, fetch and check/test in an empty directory
+        run: |
+          set -eu
+          tmp=$(mktemp -d)
+          git clone --depth 1 "https://github.com/${{ github.repository }}" "$tmp/pkg"
+          cd "$tmp/pkg"
+          pnak fetch --parallel:auto
+          sh ci/check.sh
+          sh run-tests.sh
