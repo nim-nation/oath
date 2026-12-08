@@ -20,8 +20,8 @@ of Err(_): raiseAssert("hasher failed")
 PROBE
 
 cd "$root"
-if ! "$nimony" c -p:"$root/src" -p:"$root/../aegis/src" \
-    -p:"$root/../sigil/src" -p:"$root/../jot/src" \
+if ! "$nimony" c -p:"$root/src" -p:"$root/deps/aegis/src" \
+    -p:"$root/deps/sigil/src" -p:"$root/deps/jot/src" \
     --depfile:"$tmp/dep.nif" "$tmp/probe.nim" >/dev/null 2>&1; then
   echo "oath-layering: FAIL (probe did not compile)"
   exit 1
@@ -34,4 +34,4 @@ if grep -Eq 'stratus|vessel|siphon|breeze|anchor|helm|httpclient|httpserver' "$t
 fi
 
 echo "oath-layering: ok"
-"$root/run-tests.sh"
+# Tests live in run-tests.sh, a separate CI job (test stage).

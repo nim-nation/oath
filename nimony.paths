@@ -1,4 +1,6 @@
+# >>> pnak begin (managed block — do not edit) <<<
 src
-../aegis/src
-../sigil/src
-../jot/src
+deps/aegis/src
+deps/jot/src
+deps/sigil/src
+# <<< pnak end >>>
