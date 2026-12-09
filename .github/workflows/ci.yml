@@ -17,6 +17,8 @@ concurrency:
 env:
   NIMONY_REF: ${{ vars.NIMONY_REF || 'master' }}
 
+# Library: check + test + clean clone. A build or integration stage is
+# added when the repo needs one.
 jobs:
   check:
     name: check
