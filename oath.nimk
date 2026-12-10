@@ -6,8 +6,12 @@ author        = "nim-nation"
 description   = "Password auth, opaque refresh rotation, access tokens and an OAuth2 protocol core for Nimony"
 license       = "MIT"
 srcDir        = "src"
+compiler      = "nimony"
 
 requires "nim >= 0.6.5"
 requires "https://github.com/nim-nation/jot#v0.1.0"
 requires "https://github.com/nim-nation/sigil#v0.1.0"
 requires "https://github.com/nim-nation/aegis#v0.1.0"
+
+task check, "static checks", "sh ci/check.sh"
+task test, "test suite", "sh run-tests.sh"

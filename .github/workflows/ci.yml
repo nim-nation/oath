@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: nim-nation/actions/fetch-deps@v1
+        with:
+          # oath keeps only oath.nimk on disk; pnak needs the rendered .nimble.
+          pre-fetch-cmd: ci/bootstrap-nimble.sh
       - name: Check
         run: sh ci/check.sh
 
@@ -38,6 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: nim-nation/actions/fetch-deps@v1
+        with:
+          # oath keeps only oath.nimk on disk; pnak needs the rendered .nimble.
+          pre-fetch-cmd: ci/bootstrap-nimble.sh
       - name: Test
         run: sh run-tests.sh
 
@@ -53,6 +59,7 @@ jobs:
           tmp=$(mktemp -d)
           git clone --depth 1 "https://github.com/${{ github.repository }}" "$tmp/pkg"
           cd "$tmp/pkg"
+          sh ci/bootstrap-nimble.sh
           pnak fetch --parallel:auto
           sh ci/check.sh
           sh run-tests.sh
